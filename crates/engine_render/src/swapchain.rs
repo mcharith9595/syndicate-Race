@@ -12,18 +12,34 @@ pub struct VulkanSwapchain<'a> {
 }
 
 impl<'a> VulkanSwapchain<'a> {
+    #[cfg(not(target_arch = "wasm32"))]
     pub async fn new<W>(window: Arc<W>, width: u32, height: u32) -> Self
     where
         W: rwh::HasWindowHandle + rwh::HasDisplayHandle + Send + Sync + 'a,
     {
+        Self::init_internal(window, width, height, Backends::VULKAN).await
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub async fn new<W>(window: Arc<W>, width: u32, height: u32) -> Self
+    where
+        W: rwh::HasWindowHandle + rwh::HasDisplayHandle + 'a,
+    {
+        Self::init_internal(window, width, height, Backends::BROWSER_WEBGPU | Backends::GL).await
+    }
+
+    async fn init_internal<W>(window: Arc<W>, width: u32, height: u32, backends: Backends) -> Self
+    where
+        W: rwh::HasWindowHandle + rwh::HasDisplayHandle + 'a,
+    {
         let instance = Instance::new(&InstanceDescriptor {
-            backends: Backends::VULKAN,
+            backends,
             ..Default::default()
         });
 
         let surface = instance
             .create_surface(window)
-            .expect("Failed to create Vulkan surface");
+            .expect("Failed to create wgpu surface");
 
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
@@ -32,15 +48,16 @@ impl<'a> VulkanSwapchain<'a> {
                 force_fallback_adapter: false,
             })
             .await
-            .expect("No Vulkan-compatible GPU adapter found");
+            .expect("No compatible GPU adapter found (Vulkan / WebGPU / WebGL2)");
+
+        let limits = Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits());
 
         let (device, queue) = adapter
             .request_device(
                 &DeviceDescriptor {
-                    label: Some("ApexRust Vulkan Device"),
+                    label: Some("ApexRust GPU Device"),
                     required_features: wgpu::Features::empty(),
-                    required_limits: Limits::downlevel_webgl2_defaults()
-                        .using_resolution(adapter.limits()),
+                    required_limits: limits,
                     memory_hints: wgpu::MemoryHints::Performance,
                 },
                 None,

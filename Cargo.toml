@@ -21,8 +21,8 @@ glam = { version = "0.29", features = ["bytemuck", "serde"] }
 bytemuck = { version = "1.21", features = ["derive"] }
 serde = { version = "1.0", features = ["derive"] }
 ron = "0.8"
-rapier3d = { version = "0.23", features = ["simd-stable"] }
-wgpu = { version = "24.0", default-features = false, features = ["vulkan", "wgsl"] }
+rapier3d = "0.23"
+wgpu = { version = "24.0", default-features = false, features = ["wgsl"] }
 winit = "0.30"
 egui = "0.31"
 egui-wgpu = "0.31"
@@ -39,6 +39,12 @@ lto = "thin"
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+
+# Browser preview (wasm32-unknown-unknown / WebGPU + WebGL2 fallback)
+[profile.release-web]
+inherits = "release"
+opt-level = "s"
+lto = "thin"
 
 [profile.dev.package.rapier3d]
 opt-level = 2

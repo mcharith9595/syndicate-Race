@@ -1,21 +1,61 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ApexRust Engine — Phase 1 Blueprint</title>
-    <meta name="description" content="Modular Rust 3D racing and pursuit engine architecture workbench targeting Xiaomi Pad 7 (Snapdragon 7+ Gen 3 / Adreno Vulkan) with interactive confinement-bubble physics and Hi-Z culling visualizer." />
-    <meta property="og:title" content="ApexRust Engine — Phase 1 Blueprint" />
-    <meta property="og:description" content="Modular Rust 3D racing and pursuit engine architecture workbench targeting Xiaomi Pad 7 with interactive confinement-bubble physics and Hi-Z culling visualizer." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <title>Syndicate Race — ApexRust WebGPU Preview</title>
+    <link
+      data-trunk
+      rel="rust"
+      href="crates/game_core/Cargo.toml"
+      data-bin="apexrust"
+      data-wasm-opt="0"
+    />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0b0f14;
+        color: #e6edf3;
+        font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      }
+      #apexrust-canvas-host {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #apexrust-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        outline: none;
+      }
+      .hud-hint {
+        position: fixed;
+        left: 14px;
+        bottom: 12px;
+        font-size: 11px;
+        letter-spacing: 0.02em;
+        color: #93a0b0;
+        pointer-events: none;
+        background: rgba(11, 15, 20, 0.72);
+        padding: 6px 10px;
+        border: 1px solid #1f2937;
+        border-radius: 6px;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div id="apexrust-canvas-host">
+      <canvas id="apexrust-canvas"></canvas>
+    </div>
+    <div class="hud-hint">
+      Syndicate Race · WebGPU / WebGL2 Preview · WASD Drive · Space Drift · Tab Career · F1 Weather · F3 Heat
+    </div>
   </body>
 </html>
-

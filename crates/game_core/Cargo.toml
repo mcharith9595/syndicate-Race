@@ -21,15 +21,27 @@ engine_physics = { path = "../engine_physics" }
 engine_pursuit = { path = "../engine_pursuit" }
 engine_render = { path = "../engine_render" }
 engine_terrain = { path = "../engine_terrain" }
-env_logger.workspace = true
 game_career = { path = "../game_career" }
 glam.workspace = true
 log.workspace = true
 pollster.workspace = true
-rapier3d.workspace = true
-wgpu.workspace = true
 winit.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+env_logger.workspace = true
+rapier3d = { workspace = true, features = ["simd-stable"] }
+wgpu = { workspace = true, features = ["vulkan"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = "0.14"
 winit = { version = "0.30", features = ["android-native-activity"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = "0.1"
+console_log = "1.0"
+rapier3d.workspace = true
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Document", "Element", "HtmlCanvasElement", "Window"] }
+web-time = "1.1"
+wgpu = { workspace = true, features = ["webgpu", "webgl"] }

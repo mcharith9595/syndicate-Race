@@ -1,5 +1,12 @@
 use std::sync::Arc;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
+#[cfg(target_arch = "wasm32")]
+use std::cell::RefCell;
+#[cfg(target_arch = "wasm32")]
+use std::rc::Rc;
 
 use engine_ai::{AiPoolManager, RampEntry, ShortcutOption, TrackWaypoint, MAX_ZONE0_VEHICLES};
 use engine_physics::drivetrain::Drivetrain as VehicleDrivetrain;
@@ -25,13 +32,15 @@ use winit::window::{Window, WindowId};
 
 #[cfg(target_os = "android")]
 mod android_entry;
+#[cfg(target_arch = "wasm32")]
+pub mod web_entry;
 pub mod career_ui;
 pub mod profiler;
 
 use career_ui::{RaceHudTelemetry, SyndicateCareerUi};
 use profiler::{HyperOsProfiler, MemoryBudgetSnapshot};
 
-struct Phase5Gpu {
+pub(crate) struct Phase5Gpu {
     scene_color_tex: wgpu::Texture,
     scene_color_view: wgpu::TextureView,
     lens_out_tex: wgpu::Texture,
@@ -51,7 +60,7 @@ struct Phase5Gpu {
 }
 
 impl Phase5Gpu {
-    fn new(sc: &VulkanSwapchain<'_>, preset: WeatherPreset) -> Self {
+    pub(crate) fn new(sc: &VulkanSwapchain<'_>, preset: WeatherPreset) -> Self {
         let sgsr2 = Sgsr2Pipeline::new(&sc.device, sc.config.width, sc.config.height, sc.config.format);
         let low_size = wgpu::Extent3d {
             width: sgsr2.render_w.max(1),
@@ -168,15 +177,17 @@ fn baseline_ai_spec() -> VehicleSpec {
 }
 
 pub struct GameApp {
-    window: Option<Arc<Window>>,
+    pub(crate) window: Option<Arc<Window>>,
     swapchain: Option<VulkanSwapchain<'static>>,
     gpu: Option<Phase5Gpu>,
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) pending_web_init: Option<Rc<RefCell<Option<(VulkanSwapchain<'static>, Phase5Gpu)>>>>,
     egui_ctx: egui::Context,
     career_ui: SyndicateCareerUi,
     profiler: HyperOsProfiler,
     terrain: CdlodTerrainStreamer,
     visible_nodes: Vec<CdlodNode>,
-    weather_preset: WeatherPreset,
+    pub(crate) weather_preset: WeatherPreset,
     ai_pool: AiPoolManager,
     ai_spec: VehicleSpec,
     track_waypoints: Vec<TrackWaypoint>,
@@ -278,6 +289,8 @@ impl Default for GameApp {
             window: None,
             swapchain: None,
             gpu: None,
+            #[cfg(target_arch = "wasm32")]
+            pending_web_init: None,
             egui_ctx: egui::Context::default(),
             career_ui: SyndicateCareerUi::default(),
             profiler: HyperOsProfiler::default(),
@@ -312,6 +325,16 @@ impl Default for GameApp {
 
 impl GameApp {
     fn step_frame(&mut self) {
+        #[cfg(target_arch = "wasm32")]
+        if self.gpu.is_none() {
+            if let Some(slot) = &self.pending_web_init {
+                if let Some((sc, gpu)) = slot.borrow_mut().take() {
+                    self.swapchain = Some(sc);
+                    self.gpu = Some(gpu);
+                    self.pending_web_init = None;
+                }
+            }
+        }
         let now = Instant::now();
         let dt = (now - self.last_tick).as_secs_f32().min(0.05);
         self.last_tick = now;
@@ -679,11 +702,38 @@ impl ApplicationHandler for GameApp {
             if let Ok(win) = event_loop.create_window(attrs) {
                 let sz = win.inner_size();
                 let win = Arc::new(win);
-                let sc = pollster::block_on(VulkanSwapchain::new(win.clone(), sz.width, sz.height));
-                let gpu = Phase5Gpu::new(&sc, self.weather_preset);
-                self.window = Some(win);
-                self.swapchain = Some(sc);
-                self.gpu = Some(gpu);
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let sc = pollster::block_on(VulkanSwapchain::new(win.clone(), sz.width, sz.height));
+                    let gpu = Phase5Gpu::new(&sc, self.weather_preset);
+                    self.window = Some(win);
+                    self.swapchain = Some(sc);
+                    self.gpu = Some(gpu);
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    use winit::platform::web::WindowExtWebSys;
+                    if let Some(canvas) = win.canvas() {
+                        if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                            if let Some(host) = doc.get_element_by_id("apexrust-canvas-host") {
+                                let _ = host.append_child(&canvas);
+                            }
+                        }
+                    }
+                    let slot = Rc::new(RefCell::new(None));
+                    let slot_clone = Rc::clone(&slot);
+                    let win_clone = win.clone();
+                    let preset = self.weather_preset;
+                    let w = sz.width.max(1);
+                    let h = sz.height.max(1);
+                    self.pending_web_init = Some(slot);
+                    self.window = Some(win);
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let sc = VulkanSwapchain::new(win_clone, w, h).await;
+                        let gpu = Phase5Gpu::new(&sc, preset);
+                        *slot_clone.borrow_mut() = Some((sc, gpu));
+                    });
+                }
             }
         }
     }

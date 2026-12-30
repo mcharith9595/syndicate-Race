@@ -81,8 +81,8 @@ glam = { version = "0.29", features = ["bytemuck", "serde"] }
 bytemuck = { version = "1.21", features = ["derive"] }
 serde = { version = "1.0", features = ["derive"] }
 ron = "0.8"
-rapier3d = { version = "0.23", features = ["simd-stable"] }
-wgpu = { version = "24.0", default-features = false, features = ["vulkan", "wgsl"] }
+rapier3d = "0.23"
+wgpu = { version = "24.0", default-features = false, features = ["wgsl"] }
 winit = "0.30"
 egui = "0.31"
 egui-wgpu = "0.31"
@@ -99,6 +99,12 @@ lto = "thin"
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+
+# Browser preview (wasm32-unknown-unknown / WebGPU + WebGL2 fallback)
+[profile.release-web]
+inherits = "release"
+opt-level = "s"
+lto = "thin"
 
 [profile.dev.package.rapier3d]
 opt-level = 2
@@ -892,8 +898,14 @@ EOF_APEX
 
 mkdir -p "crates/game_core/src"
 cat <<'EOF_APEX' > "crates/game_core/src/main.rs"
+#[cfg(not(target_arch = "wasm32"))]
 fn main() {
     game_core::run_desktop();
+}
+
+#[cfg(target_arch = "wasm32")]
+fn main() {
+    game_core::web_entry::run_web();
 }
 EOF_APEX
 
@@ -1381,8 +1393,13 @@ log.workspace = true
 pollster.workspace = true
 serde.workspace = true
 thiserror.workspace = true
-wgpu.workspace = true
 winit.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+wgpu = { workspace = true, features = ["vulkan"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { workspace = true, features = ["webgpu", "webgl"] }
 EOF_APEX
 
 mkdir -p "crates/engine_render/src"
@@ -1425,18 +1442,34 @@ pub struct VulkanSwapchain<'a> {
 }
 
 impl<'a> VulkanSwapchain<'a> {
+    #[cfg(not(target_arch = "wasm32"))]
     pub async fn new<W>(window: Arc<W>, width: u32, height: u32) -> Self
     where
         W: rwh::HasWindowHandle + rwh::HasDisplayHandle + Send + Sync + 'a,
     {
+        Self::init_internal(window, width, height, Backends::VULKAN).await
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub async fn new<W>(window: Arc<W>, width: u32, height: u32) -> Self
+    where
+        W: rwh::HasWindowHandle + rwh::HasDisplayHandle + 'a,
+    {
+        Self::init_internal(window, width, height, Backends::BROWSER_WEBGPU | Backends::GL).await
+    }
+
+    async fn init_internal<W>(window: Arc<W>, width: u32, height: u32, backends: Backends) -> Self
+    where
+        W: rwh::HasWindowHandle + rwh::HasDisplayHandle + 'a,
+    {
         let instance = Instance::new(&InstanceDescriptor {
-            backends: Backends::VULKAN,
+            backends,
             ..Default::default()
         });
 
         let surface = instance
             .create_surface(window)
-            .expect("Failed to create Vulkan surface");
+            .expect("Failed to create wgpu surface");
 
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions {
@@ -1445,15 +1478,16 @@ impl<'a> VulkanSwapchain<'a> {
                 force_fallback_adapter: false,
             })
             .await
-            .expect("No Vulkan-compatible GPU adapter found");
+            .expect("No compatible GPU adapter found (Vulkan / WebGPU / WebGL2)");
+
+        let limits = Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits());
 
         let (device, queue) = adapter
             .request_device(
                 &DeviceDescriptor {
-                    label: Some("ApexRust Vulkan Device"),
+                    label: Some("ApexRust GPU Device"),
                     required_features: wgpu::Features::empty(),
-                    required_limits: Limits::downlevel_webgl2_defaults()
-                        .using_resolution(adapter.limits()),
+                    required_limits: limits,
                     memory_hints: wgpu::MemoryHints::Performance,
                 },
                 None,
@@ -1531,24 +1565,43 @@ engine_physics = { path = "../engine_physics" }
 engine_pursuit = { path = "../engine_pursuit" }
 engine_render = { path = "../engine_render" }
 engine_terrain = { path = "../engine_terrain" }
-env_logger.workspace = true
 game_career = { path = "../game_career" }
 glam.workspace = true
 log.workspace = true
 pollster.workspace = true
-rapier3d.workspace = true
-wgpu.workspace = true
 winit.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+env_logger.workspace = true
+rapier3d = { workspace = true, features = ["simd-stable"] }
+wgpu = { workspace = true, features = ["vulkan"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = "0.14"
 winit = { version = "0.30", features = ["android-native-activity"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = "0.1"
+console_log = "1.0"
+rapier3d.workspace = true
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Document", "Element", "HtmlCanvasElement", "Window"] }
+web-time = "1.1"
+wgpu = { workspace = true, features = ["webgpu", "webgl"] }
 EOF_APEX
 
 mkdir -p "crates/game_core/src"
 cat <<'EOF_APEX' > "crates/game_core/src/lib.rs"
 use std::sync::Arc;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
+#[cfg(target_arch = "wasm32")]
+use std::cell::RefCell;
+#[cfg(target_arch = "wasm32")]
+use std::rc::Rc;
 
 use engine_ai::{AiPoolManager, RampEntry, ShortcutOption, TrackWaypoint, MAX_ZONE0_VEHICLES};
 use engine_physics::drivetrain::Drivetrain as VehicleDrivetrain;
@@ -1574,13 +1627,15 @@ use winit::window::{Window, WindowId};
 
 #[cfg(target_os = "android")]
 mod android_entry;
+#[cfg(target_arch = "wasm32")]
+pub mod web_entry;
 pub mod career_ui;
 pub mod profiler;
 
 use career_ui::{RaceHudTelemetry, SyndicateCareerUi};
 use profiler::{HyperOsProfiler, MemoryBudgetSnapshot};
 
-struct Phase5Gpu {
+pub(crate) struct Phase5Gpu {
     scene_color_tex: wgpu::Texture,
     scene_color_view: wgpu::TextureView,
     lens_out_tex: wgpu::Texture,
@@ -1600,7 +1655,7 @@ struct Phase5Gpu {
 }
 
 impl Phase5Gpu {
-    fn new(sc: &VulkanSwapchain<'_>, preset: WeatherPreset) -> Self {
+    pub(crate) fn new(sc: &VulkanSwapchain<'_>, preset: WeatherPreset) -> Self {
         let sgsr2 = Sgsr2Pipeline::new(&sc.device, sc.config.width, sc.config.height, sc.config.format);
         let low_size = wgpu::Extent3d {
             width: sgsr2.render_w.max(1),
@@ -1717,15 +1772,17 @@ fn baseline_ai_spec() -> VehicleSpec {
 }
 
 pub struct GameApp {
-    window: Option<Arc<Window>>,
+    pub(crate) window: Option<Arc<Window>>,
     swapchain: Option<VulkanSwapchain<'static>>,
     gpu: Option<Phase5Gpu>,
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) pending_web_init: Option<Rc<RefCell<Option<(VulkanSwapchain<'static>, Phase5Gpu)>>>>,
     egui_ctx: egui::Context,
     career_ui: SyndicateCareerUi,
     profiler: HyperOsProfiler,
     terrain: CdlodTerrainStreamer,
     visible_nodes: Vec<CdlodNode>,
-    weather_preset: WeatherPreset,
+    pub(crate) weather_preset: WeatherPreset,
     ai_pool: AiPoolManager,
     ai_spec: VehicleSpec,
     track_waypoints: Vec<TrackWaypoint>,
@@ -1827,6 +1884,8 @@ impl Default for GameApp {
             window: None,
             swapchain: None,
             gpu: None,
+            #[cfg(target_arch = "wasm32")]
+            pending_web_init: None,
             egui_ctx: egui::Context::default(),
             career_ui: SyndicateCareerUi::default(),
             profiler: HyperOsProfiler::default(),
@@ -1861,6 +1920,16 @@ impl Default for GameApp {
 
 impl GameApp {
     fn step_frame(&mut self) {
+        #[cfg(target_arch = "wasm32")]
+        if self.gpu.is_none() {
+            if let Some(slot) = &self.pending_web_init {
+                if let Some((sc, gpu)) = slot.borrow_mut().take() {
+                    self.swapchain = Some(sc);
+                    self.gpu = Some(gpu);
+                    self.pending_web_init = None;
+                }
+            }
+        }
         let now = Instant::now();
         let dt = (now - self.last_tick).as_secs_f32().min(0.05);
         self.last_tick = now;
@@ -2228,11 +2297,38 @@ impl ApplicationHandler for GameApp {
             if let Ok(win) = event_loop.create_window(attrs) {
                 let sz = win.inner_size();
                 let win = Arc::new(win);
-                let sc = pollster::block_on(VulkanSwapchain::new(win.clone(), sz.width, sz.height));
-                let gpu = Phase5Gpu::new(&sc, self.weather_preset);
-                self.window = Some(win);
-                self.swapchain = Some(sc);
-                self.gpu = Some(gpu);
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let sc = pollster::block_on(VulkanSwapchain::new(win.clone(), sz.width, sz.height));
+                    let gpu = Phase5Gpu::new(&sc, self.weather_preset);
+                    self.window = Some(win);
+                    self.swapchain = Some(sc);
+                    self.gpu = Some(gpu);
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    use winit::platform::web::WindowExtWebSys;
+                    if let Some(canvas) = win.canvas() {
+                        if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                            if let Some(host) = doc.get_element_by_id("apexrust-canvas-host") {
+                                let _ = host.append_child(&canvas);
+                            }
+                        }
+                    }
+                    let slot = Rc::new(RefCell::new(None));
+                    let slot_clone = Rc::clone(&slot);
+                    let win_clone = win.clone();
+                    let preset = self.weather_preset;
+                    let w = sz.width.max(1);
+                    let h = sz.height.max(1);
+                    self.pending_web_init = Some(slot);
+                    self.window = Some(win);
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let sc = VulkanSwapchain::new(win_clone, w, h).await;
+                        let gpu = Phase5Gpu::new(&sc, preset);
+                        *slot_clone.borrow_mut() = Some((sc, gpu));
+                    });
+                }
             }
         }
     }
@@ -5902,7 +5998,7 @@ EOF_APEX
 
 mkdir -p ".github/workflows"
 cat <<'EOF_APEX' > ".github/workflows/apexrust_ci.yml"
-name: ApexRust CI & Xiaomi Pad 7 APK
+name: ApexRust CI, Pad 7 APK & WebGPU Preview
 
 on:
   push:
@@ -5910,6 +6006,15 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -6016,6 +6121,50 @@ jobs:
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/apk/release/*.apk
           retention-days: 30
+
+  web-wasm-preview:
+    name: Build & Deploy WebGPU Preview (GitHub Pages)
+    runs-on: ubuntu-latest
+    needs: desktop-check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable + wasm32-unknown-unknown target
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm32-webgpu
+
+      - name: Install Trunk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: trunk
+
+      - name: Build browser WebGPU/WebGL2 bundle
+        run: |
+          trunk build --release --public-url "/${{ github.event.repository.name }}/"
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 EOF_APEX
 
 mkdir -p "crates/game_core/src"
@@ -6295,7 +6444,179 @@ cat <<'EOF_APEX' > "android/app/src/main/res/values/styles.xml"
 </resources>
 EOF_APEX
 
+mkdir -p "crates/game_core/src"
+cat <<'EOF_APEX' > "crates/game_core/src/web_entry.rs"
+use wasm_bindgen::prelude::*;
+use wasm_bindgen::JsCast;
+use web_sys::HtmlCanvasElement;
+use winit::event_loop::EventLoop;
+use winit::platform::web::{EventLoopExtWebSys, WindowAttributesExtWebSys};
+use winit::window::Window;
+
+use crate::GameApp;
+
+/// Browser entrypoint called once by main() on wasm32-unknown-unknown (Trunk).
+#[wasm_bindgen]
+pub fn run_web() {
+    console_error_panic_hook::set_once();
+    let _ = console_log::init_with_level(log::Level::Info);
+
+    log::info!("Booting Syndicate Race Web Preview (WebGPU / WebGL2 fallback)");
+
+    let event_loop = EventLoop::new().expect("Failed to create web EventLoop");
+
+    // Pre-attach to <canvas id="apexrust-canvas"> when present in index.html
+    let canvas: Option<HtmlCanvasElement> = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.get_element_by_id("apexrust-canvas"))
+        .and_then(|el| el.dyn_into::<HtmlCanvasElement>().ok());
+
+    if let Some(c) = &canvas {
+        let _ = c.set_attribute("tabindex", "0");
+    }
+
+    let mut attrs = Window::default_attributes().with_title("Syndicate Race — WebGPU Preview");
+    if let Some(c) = canvas {
+        attrs = attrs.with_canvas(Some(c));
+    }
+
+    // Store attributes via spawn_app so winit runs inside requestAnimationFrame
+    let app = WebAppShell {
+        inner: GameApp::default(),
+        initial_attrs: Some(attrs),
+    };
+    event_loop.spawn_app(app);
+}
+
+struct WebAppShell {
+    inner: GameApp,
+    initial_attrs: Option<winit::window::WindowAttributes>,
+}
+
+impl winit::application::ApplicationHandler for WebAppShell {
+    fn resumed(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
+        if self.inner.window.is_none() {
+            if let Some(attrs) = self.initial_attrs.take() {
+                if let Ok(win) = event_loop.create_window(attrs) {
+                    let sz = win.inner_size();
+                    let win = std::sync::Arc::new(win);
+                    let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+                    let slot_clone = std::rc::Rc::clone(&slot);
+                    let win_clone = win.clone();
+                    let preset = self.inner.weather_preset;
+                    self.inner.pending_web_init = Some(slot);
+                    win.request_redraw();
+                    self.inner.window = Some(win);
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let sc = engine_render::VulkanSwapchain::new(
+                            win_clone,
+                            sz.width.max(1),
+                            sz.height.max(1),
+                        )
+                        .await;
+                        let gpu = crate::Phase5Gpu::new(&sc, preset);
+                        *slot_clone.borrow_mut() = Some((sc, gpu));
+                    });
+                    return;
+                }
+            }
+        }
+        self.inner.resumed(event_loop);
+    }
+
+    fn about_to_wait(&mut self, _event_loop: &winit::event_loop::ActiveEventLoop) {
+        if let Some(win) = &self.inner.window {
+            win.request_redraw();
+        }
+    }
+
+    fn window_event(
+        &mut self,
+        event_loop: &winit::event_loop::ActiveEventLoop,
+        id: winit::window::WindowId,
+        event: winit::event::WindowEvent,
+    ) {
+        self.inner.window_event(event_loop, id, event);
+    }
+}
+EOF_APEX
+
+cat <<'EOF_APEX' > "index.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Syndicate Race — ApexRust WebGPU Preview</title>
+    <link
+      data-trunk
+      rel="rust"
+      href="crates/game_core/Cargo.toml"
+      data-bin="apexrust"
+      data-wasm-opt="0"
+    />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0b0f14;
+        color: #e6edf3;
+        font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      }
+      #apexrust-canvas-host {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #apexrust-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        outline: none;
+      }
+      .hud-hint {
+        position: fixed;
+        left: 14px;
+        bottom: 12px;
+        font-size: 11px;
+        letter-spacing: 0.02em;
+        color: #93a0b0;
+        pointer-events: none;
+        background: rgba(11, 15, 20, 0.72);
+        padding: 6px 10px;
+        border: 1px solid #1f2937;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="apexrust-canvas-host">
+      <canvas id="apexrust-canvas"></canvas>
+    </div>
+    <div class="hud-hint">
+      Syndicate Race · WebGPU / WebGL2 Preview · WASD Drive · Space Drift · Tab Career · F1 Weather · F3 Heat
+    </div>
+  </body>
+</html>
+EOF_APEX
+
+cat <<'EOF_APEX' > "Trunk.toml"
+[build]
+target = "index.html"
+dist = "dist"
+public_url = "/"
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 8080
+EOF_APEX
+
 chmod +x scripts/build_pad7.sh
-echo "Phase 6 (Complete) ApexRust repository created inside ./apexrust_game"
-echo "Push to GitHub main branch to trigger .github/workflows/apexrust_ci.yml and download the Pad 7 APK artifact."
-echo "Verify locally with: cargo check --workspace && cargo test --workspace --exclude game_core"
+echo "ApexRust full repository (Desktop + Pad 7 APK + Browser WebGPU/WASM) created inside ./apexrust_game"
+echo "Push to GitHub main branch to run desktop-check, build the Pad 7 APK artifact, and deploy the WebGPU preview to GitHub Pages."
+echo "Verify locally: cargo check --workspace && trunk serve"
