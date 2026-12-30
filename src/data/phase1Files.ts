@@ -1,4 +1,4 @@
-export type FileLang = 'rust' | 'toml' | 'wgsl' | 'ron' | 'python' | 'shell' | 'yaml' | 'xml' | 'gradle' | 'java';
+export type FileLang = 'rust' | 'toml' | 'wgsl' | 'ron' | 'python' | 'shell' | 'yaml' | 'xml' | 'gradle' | 'java' | 'html';
 
 export type CrateGroup =
   | 'Workspace'
@@ -12,7 +12,8 @@ export type CrateGroup =
   | 'game_core'
   | 'assets_ron'
   | 'blender_gen'
-  | 'ci_android';
+  | 'ci_android'
+  | 'web_wasm';
 
 export interface BlueprintFile {
   path: string;
@@ -27,6 +28,7 @@ import { PHASE3_FILES } from './phase3Files';
 import { PHASE4_FILES } from './phase4Files';
 import { PHASE5_FILES } from './phase5Files';
 import { PHASE6_FILES } from './phase6Files';
+import { PHASE7_WEB_FILES } from './phase7WebFiles';
 
 export const PHASE1_FILES: BlueprintFile[] = [
   {
@@ -1043,6 +1045,7 @@ for (const file of [
   ...PHASE4_FILES,
   ...PHASE5_FILES,
   ...PHASE6_FILES,
+  ...PHASE7_WEB_FILES,
 ]) {
   mergedWorkspaceMap.set(file.path, file);
 }
@@ -1159,8 +1162,8 @@ export function buildBootstrapScript(): string {
   }
 
   lines.push('chmod +x scripts/build_pad7.sh');
-  lines.push('echo "Phase 6 (Complete) ApexRust repository created inside ./apexrust_game"');
-  lines.push('echo "Push to GitHub main branch to trigger .github/workflows/apexrust_ci.yml and download the Pad 7 APK artifact."');
-  lines.push('echo "Verify locally with: cargo check --workspace && cargo test --workspace --exclude game_core"');
+  lines.push('echo "ApexRust full repository (Desktop + Pad 7 APK + Browser WebGPU/WASM) created inside ./apexrust_game"');
+  lines.push('echo "Push to GitHub main branch to run desktop-check, build the Pad 7 APK artifact, and deploy the WebGPU preview to GitHub Pages."');
+  lines.push('echo "Verify locally: cargo check --workspace && trunk serve"');
   return lines.join('\n') + '\n';
 }

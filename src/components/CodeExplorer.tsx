@@ -17,6 +17,7 @@ const GROUPS: ('All' | BlueprintFile['crateGroup'])[] = [
   'assets_ron',
   'blender_gen',
   'ci_android',
+  'web_wasm',
 ];
 
 function downloadSingleFile(file: BlueprintFile) {
@@ -68,7 +69,7 @@ export function CodeExplorer() {
             Phase 1–6 Complete Repository Files
           </h2>
           <p className="mt-1 text-sm text-[#93a0b0]">
-            {WORKSPACE_FILES.length} files · 8 Rust crates, GitHub Actions CI, Android Gradle wrapper (144 Hz / Vulkan), SGSR 2.0, AFME 2.0, Syndicate Career UI (egui 0.31), AI/pursuit, weather/CDLOD, and Rapier3D physics.
+            {WORKSPACE_FILES.length} files · 8 Rust crates, GitHub Actions CI (Desktop + Pad 7 APK + GitHub Pages WebGPU preview), Android Gradle wrapper, Trunk/WASM canvas shell, SGSR 2.0, AFME 2.0 &amp; Rapier3D.
           </p>
         </div>
 
@@ -83,7 +84,7 @@ export function CodeExplorer() {
                   : 'text-[#93a0b0] hover:text-[#e6edf3]'
               }`}
             >
-              {g === 'blender_gen' ? 'blender_gen (bpy)' : g === 'ci_android' ? 'CI / Android' : g}
+              {g === 'blender_gen' ? 'blender_gen (bpy)' : g === 'ci_android' ? 'CI / Android' : g === 'web_wasm' ? 'Web / WASM' : g}
             </button>
           ))}
         </div>

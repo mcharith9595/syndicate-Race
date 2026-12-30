@@ -46,7 +46,7 @@ export function tokenizeLine(line: string, lang: FileLang): CodeToken[] {
   const commentPrefix =
     lang === 'rust' || lang === 'wgsl' || lang === 'ron' || lang === 'gradle' || lang === 'java'
       ? '//'
-      : lang === 'xml'
+      : lang === 'xml' || lang === 'html'
         ? '<!--'
         : '#';
   const tokens: CodeToken[] = [];

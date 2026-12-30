@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, Copy, Download, GitBranch, Smartphone } from 'lucide-react';
+import { ArrowRight, Check, Copy, Download, GitBranch, Globe, Smartphone } from 'lucide-react';
 import { CRATE_GRAPH, PHASE_ROADMAP } from '../data/architectureData';
 
 import { WORKSPACE_FILES } from '../data/phase1Files';
@@ -210,10 +210,10 @@ export function ArchitectureView({
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-xl font-semibold tracking-tight text-[#e6edf3]">
-              03. Build &amp; Deploy — Xiaomi Pad 7 Cloud APK
+              03. Build &amp; Deploy — Pad 7 Cloud APK &amp; WebGPU Preview
             </h2>
             <p className="mt-1 text-sm text-[#93a0b0]">
-              Zero local Android SDK required. Push the unpacked repository to GitHub <span className="font-mono text-[#e6edf3]">main</span> and download the compiled <span className="font-mono text-[#e6edf3]">arm64-v8a</span> Vulkan APK straight from Actions.
+              Zero local Android or Trunk SDK required. Push the unpacked repository to GitHub <span className="font-mono text-[#e6edf3]">main</span> to check all 8 crates, download the <span className="font-mono text-[#e6edf3]">arm64-v8a</span> APK, and deploy a playable browser preview to GitHub Pages.
             </p>
           </div>
           <button
@@ -225,7 +225,7 @@ export function ArchitectureView({
         </div>
 
         <div className="rounded-lg border border-[#1f2937] bg-[#111720] p-6 space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-md border border-[#1f2937] bg-[#0b0f14] p-4 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#e6edf3]">
@@ -249,6 +249,19 @@ export function ArchitectureView({
               </div>
               <p className="text-xs text-[#93a0b0] leading-relaxed">
                 Installs <span className="font-mono text-[#cbd5e1]">aarch64-linux-android</span>, <span className="font-mono text-[#cbd5e1]">cargo-ndk</span>, NDK r26d &amp; Gradle 8.7, compiles <span className="font-mono text-[#cbd5e1]">libgame_core.so</span>, and uploads <span className="font-mono text-[#cbd5e1]">apexrust-pad7-arm64-apk</span> (30-day retention).
+              </p>
+            </div>
+
+            <div className="rounded-md border border-[#1f2937] bg-[#0b0f14] p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#e6edf3]">
+                  <Globe className="w-4 h-4 text-[#34d399]" />
+                  Job 3 · web-wasm-preview
+                </div>
+                <span className="font-mono text-[11px] text-[#60a5fa]">GitHub Pages</span>
+              </div>
+              <p className="text-xs text-[#93a0b0] leading-relaxed">
+                Installs <span className="font-mono text-[#cbd5e1]">wasm32-unknown-unknown</span> + <span className="font-mono text-[#cbd5e1]">trunk</span>, builds the WebGPU/WebGL2 browser bundle (<span className="font-mono text-[#cbd5e1]">dist/</span>), and deploys via <span className="font-mono text-[#cbd5e1]">actions/deploy-pages@v4</span>.
               </p>
             </div>
           </div>

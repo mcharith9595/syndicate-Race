@@ -135,7 +135,7 @@ export default function App() {
 
       <footer className="border-t border-[#1f2937] bg-[#0b0f14]">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#687689]">
-          <span>Phase 6 Delivered · All 6 Phases Complete · GitHub Actions CI + Xiaomi Pad 7 APK</span>
+          <span>Phase 6 Delivered · GitHub Actions CI · Xiaomi Pad 7 APK + WebGPU Preview</span>
           <button
             onClick={() => setShowSignOff(true)}
             className="text-[#93a0b0] hover:text-[#e59a24] transition-colors whitespace-nowrap"
