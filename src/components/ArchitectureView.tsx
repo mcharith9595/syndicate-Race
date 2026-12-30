@@ -1,7 +1,7 @@
 import { ArrowRight, Download } from 'lucide-react';
 import { CRATE_GRAPH, PHASE_ROADMAP } from '../data/architectureData';
 
-import { PHASE1_FILES } from '../data/phase1Files';
+import { WORKSPACE_FILES } from '../data/phase1Files';
 
 interface ArchitectureViewProps {
   onNavigate: (tab: 'architecture' | 'files' | 'roster' | 'simulator' | 'budget') => void;
@@ -20,7 +20,7 @@ export function ArchitectureView({
       <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-8 items-start border-b border-[#1f2937] pb-8">
         <div className="space-y-4">
           <p className="text-xs font-medium text-[#e59a24]">
-            Phase 1 Delivered · Awaiting Confirmation Before Phase 2
+            Phase 1 Signed Off · Phase 2 Delivered · Awaiting Confirmation for Phase 3
           </p>
           <h1
             className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#e6edf3] max-w-2xl"
@@ -29,7 +29,7 @@ export function ArchitectureView({
             Hyper-Realistic Open-World & Pursuit Engine in Pure Rust
           </h1>
           <p className="text-sm sm:text-base text-[#93a0b0] max-w-[65ch] leading-relaxed">
-            8-crate Cargo workspace plus offline Blender Python (bpy) pipeline, tuned for Xiaomi Pad 7 (Snapdragon 7+ Gen 3 / Adreno GPU / Vulkan), SGSR 1.0/2.0 upscaling, forward-skewed confinement culling with 1D spline out-of-view racing ticks, and zero rubber-banding.
+            8-crate Cargo workspace plus offline Blender Python (bpy) pipeline, now featuring Rapier3D chained revolute wheel joints, surface-aware curb/ramp raycasts, Pacejka Magic Formula tires, RPM/LSD drivetrain, anti-roll weight transfer, and a live wgpu Vulkan swapchain for desktop and Android.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -38,7 +38,7 @@ export function ArchitectureView({
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-[#e59a24] text-[#0b0f14] hover:bg-[#f0a837] transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-4 h-4" />
-              Download Phase 1 Scaffold
+              Download Phase 2 Workspace
             </button>
             <button
               onClick={() => onNavigate('simulator')}
@@ -52,22 +52,22 @@ export function ArchitectureView({
 
         {/* Concise Operating Rules Summary */}
         <div className="rounded-lg border border-[#1f2937] bg-[#111720] p-5 space-y-3">
-          <h2 className="text-sm font-semibold text-[#e6edf3]">Phase 1 Architecture Guarantees</h2>
+          <h2 className="text-sm font-semibold text-[#e6edf3]">Phase 2 Engine Guarantees</h2>
           <ul className="space-y-2.5 text-xs text-[#93a0b0] leading-relaxed">
             <li>
-              <span className="text-[#e6edf3] font-medium">100% Rust core.</span> Python stays strictly inside offline <span className="font-mono text-[#e6edf3]">tools/blender_gen</span>.
+              <span className="text-[#e6edf3] font-medium">Chained-joint suspension.</span> Rapier3D revolute steering knuckles and axle hubs (gavlig-style) at 120 Hz.
             </li>
             <li>
-              <span className="text-[#e6edf3] font-medium">2–5 GB RAM + SGSR.</span> Forward-first PBR, Hi-Z culling, SGSR 1.0/2.0 WGSL, and AFME 2.0 hook.
+              <span className="text-[#e6edf3] font-medium">Pacejka &amp; LSD drivetrain.</span> Combined-slip friction ellipse, puncture grip drop, anti-roll bars, and torque curves.
+            </li>
+            <li>
+              <span className="text-[#e6edf3] font-medium">Live Vulkan swapchain.</span> Shared winit + wgpu 24 frame loop for desktop and Android arm64-v8a.
             </li>
             <li>
               <span className="text-[#e6edf3] font-medium">Honest spline simulation.</span> Unseen rivals drop to 1D math ticks — zero rubber-banding.
             </li>
             <li>
-              <span className="text-[#e6edf3] font-medium">Full global schema.</span> 10-stage career, NFS shortcuts & Heat 1–6 police state machine.
-            </li>
-            <li>
-              <span className="text-[#e6edf3] font-medium">Phased delivery.</span> Phase 2 (Pacejka + chained joints) waits for your confirmation.
+              <span className="text-[#e6edf3] font-medium">Phased delivery.</span> Phase 3 (Weather, Teardrop Lens &amp; CDLOD) waits for your confirmation.
             </li>
           </ul>
         </div>
@@ -88,7 +88,7 @@ export function ArchitectureView({
             onClick={() => onNavigate('files')}
             className="text-xs font-medium text-[#e59a24] hover:underline whitespace-nowrap"
           >
-            Inspect all {PHASE1_FILES.length} source files
+            Inspect all {WORKSPACE_FILES.length} source files
           </button>
         </div>
 
@@ -131,14 +131,14 @@ export function ArchitectureView({
               02. Phased Delivery Gate
             </h2>
             <p className="mt-1 text-sm text-[#93a0b0]">
-              Each phase ships as a clean, compilable increment. Confirm Phase 1 when ready to unlock the live Rapier3D chassis and Vulkan swapchain.
+              Each phase ships as a clean, compilable increment. Confirm Phase 2 when ready to unlock filmic weather shaders, teardrop lenses, and CDLOD terrain streaming.
             </p>
           </div>
           <button
             onClick={onOpenConfirm}
             className="text-xs font-medium text-[#e59a24] hover:underline whitespace-nowrap"
           >
-            Review Phase 1 Sign-Off
+            Review Phase 2 Sign-Off
           </button>
         </div>
 
@@ -154,7 +154,7 @@ export function ArchitectureView({
             </thead>
             <tbody className="divide-y divide-[#1f2937]/70">
               {PHASE_ROADMAP.map((item) => (
-                <tr key={item.phase} className={item.phase === 1 ? 'bg-[#e59a24]/[0.05]' : ''}>
+                <tr key={item.phase} className={item.phase === 2 ? 'bg-[#e59a24]/[0.05]' : ''}>
                   <td className="py-3.5 px-4 font-mono tabular-nums font-medium text-[#e6edf3] whitespace-nowrap">
                     Phase {item.phase}
                   </td>
@@ -170,11 +170,13 @@ export function ArchitectureView({
                   <td className="py-3.5 px-4 whitespace-nowrap font-medium">
                     <span
                       className={
-                        item.status === 'Delivered'
-                          ? 'text-[#22c55e]'
-                          : item.status === 'Awaiting Confirmation'
-                            ? 'text-[#e59a24]'
-                            : 'text-[#687689]'
+                        item.status === 'Signed Off'
+                          ? 'text-[#34d399]'
+                          : item.status === 'Delivered'
+                            ? 'text-[#22c55e]'
+                            : item.status === 'Awaiting Confirmation'
+                              ? 'text-[#e59a24]'
+                              : 'text-[#687689]'
                       }
                     >
                       {item.status}

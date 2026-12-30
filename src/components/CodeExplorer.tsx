@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Copy, Check, Download, Search, FileCode2 } from 'lucide-react';
-import { PHASE1_FILES, type BlueprintFile } from '../data/phase1Files';
+import { WORKSPACE_FILES, type BlueprintFile } from '../data/phase1Files';
 import { tokenizeLine, tokenClass } from '../utils/syntaxHighlight';
 
 const GROUPS: ('All' | BlueprintFile['crateGroup'])[] = [
@@ -30,14 +30,14 @@ function downloadSingleFile(file: BlueprintFile) {
 }
 
 export function CodeExplorer() {
-  const [selectedPath, setSelectedPath] = useState(PHASE1_FILES[0].path);
+  const [selectedPath, setSelectedPath] = useState('crates/engine_physics/src/pacejka.rs');
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<'All' | BlueprintFile['crateGroup']>('All');
   const [copied, setCopied] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return PHASE1_FILES.filter((f) => {
+    return WORKSPACE_FILES.filter((f) => {
       if (group !== 'All' && f.crateGroup !== group) return false;
       if (!q) return true;
       return f.path.toLowerCase().includes(q) || f.summary.toLowerCase().includes(q);
@@ -45,7 +45,7 @@ export function CodeExplorer() {
   }, [query, group]);
 
   const activeFile =
-    PHASE1_FILES.find((f) => f.path === selectedPath) || filtered[0] || PHASE1_FILES[0];
+    WORKSPACE_FILES.find((f) => f.path === selectedPath) || filtered[0] || WORKSPACE_FILES[0];
 
   const lines = useMemo(() => activeFile.content.split('\n'), [activeFile]);
 
@@ -64,10 +64,10 @@ export function CodeExplorer() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#1f2937] pb-4">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-[#e6edf3]">
-            Phase 1 Workspace Files
+            Phase 1–2 Workspace Files
           </h2>
           <p className="mt-1 text-sm text-[#93a0b0]">
-            {PHASE1_FILES.length} files · 8 Rust crates, RON schemas, SGSR 1.0 & rain teardrop WGSL shaders, cargo-ndk script, and offline Blender bpy pipeline.
+            {WORKSPACE_FILES.length} files · 8 Rust crates, pacejka/drivetrain/suspension physics, live Vulkan swapchain, RON schemas, WGSL shaders, and Blender bpy pipeline.
           </p>
         </div>
 

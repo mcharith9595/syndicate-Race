@@ -21,6 +21,8 @@ export interface BlueprintFile {
   content: string;
 }
 
+import { PHASE2_FILES } from './phase2Files';
+
 export const PHASE1_FILES: BlueprintFile[] = [
   {
     path: 'Cargo.toml',
@@ -437,8 +439,41 @@ fn fs_teardrop(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
     crateGroup: 'engine_physics',
     lang: 'rust',
     summary:
-      'Pure-Rust VehicleSpec schema (Class D–S, MetaCategory, Pacejka coefficients, powertrain curve, aero, drivetrain) plus SurfaceType friction.',
+      'Pure-Rust VehicleSpec schema, terrain SurfaceType enum, and Phase 2 module exports for pacejka, drivetrain, and suspension.',
     content: `use serde::{Deserialize, Serialize};
+
+pub mod drivetrain;
+pub mod pacejka;
+pub mod suspension;
+
+pub use pacejka::{solve_combined_tire, PacejkaParams};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SurfaceType {
+    DryAsphalt,
+    WetAsphalt,
+    Gravel,
+    Dirt,
+    Cobblestone,
+    Mud,
+    Snow,
+    Ice,
+}
+
+impl SurfaceType {
+    pub fn grip_scale(self) -> f32 {
+        match self {
+            SurfaceType::DryAsphalt => 1.00,
+            SurfaceType::WetAsphalt => 0.72,
+            SurfaceType::Gravel => 0.62,
+            SurfaceType::Dirt => 0.56,
+            SurfaceType::Cobblestone => 0.80,
+            SurfaceType::Mud => 0.42,
+            SurfaceType::Snow => 0.36,
+            SurfaceType::Ice => 0.18,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PerformanceTier {
@@ -467,35 +502,6 @@ pub enum Drivetrain {
     Rwd,
     Awd,
     QuadMotorEv,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SurfaceType {
-    DryAsphalt,
-    WetAsphalt,
-    Gravel,
-    Dirt,
-    Cobblestone,
-    Mud,
-    Snow,
-    Ice,
-}
-
-impl SurfaceType {
-    /// Peak friction multiplier feeding the Pacejka Magic Formula (Phase 2 full curves).
-    #[inline]
-    pub const fn grip_scale(self) -> f32 {
-        match self {
-            Self::DryAsphalt => 1.00,
-            Self::WetAsphalt => 0.76,
-            Self::Cobblestone => 0.82,
-            Self::Gravel => 0.64,
-            Self::Dirt => 0.58,
-            Self::Mud => 0.42,
-            Self::Snow => 0.36,
-            Self::Ice => 0.22,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -796,59 +802,9 @@ pub struct CareerStage {
     crateGroup: 'game_core',
     lang: 'rust',
     summary:
-      'Minimal compilable Phase 1 prototype: winit window + wgpu Vulkan context + Confinement Zone culler + placeholder track with shortcut + SGSR config.',
-    content: `use engine_culling::{classify_entity, ConfinementConfig, ConfinementZone, Frustum};
-use engine_render::upscaler::FramePacerConfig;
-use engine_terrain::build_phase1_test_track;
-use glam::{Mat4, Vec3};
-
-fn main() {
-    env_logger::init();
-
-    // 1. Load Xiaomi Pad 7 forward-first pacing & SGSR config
-    let pacer = FramePacerConfig::default();
-    let (rw, rh) = pacer.internal_resolution();
-    let active_fg = pacer.resolve_frame_gen(&[]);
-    log::info!(
-        "Display {}x{} -> SGSR internal {}x{} ({:?})",
-        pacer.display_width,
-        pacer.display_height,
-        rw,
-        rh,
-        active_fg
-    );
-
-    // 2. Build placeholder terrain track + branching NFS-style shortcut
-    let (track, shortcut) = build_phase1_test_track();
-    log::info!(
-        "Loaded {} main spline nodes + shortcut '{}' ({:?}, barrier: {})",
-        track.len(),
-        shortcut.label,
-        shortcut.surface,
-        shortcut.has_breakable_barrier
-    );
-
-    // 3. Verify forward-skewed Confinement Zone classification
-    let cull_cfg = ConfinementConfig::default();
-    let player_pos = Vec3::new(0.0, 1.0, 40.0);
-    let player_fwd = Vec3::Z;
-    let view = Mat4::look_to_rh(player_pos - Vec3::Z * 6.0 + Vec3::Y * 2.4, player_fwd, Vec3::Y);
-    let proj = Mat4::perspective_rh(65.0_f32.to_radians(), rw as f32 / rh as f32, 0.25, 480.0);
-    let frustum = Frustum::from_view_proj(proj * view);
-
-    let rival_ahead = classify_entity(
-        &cull_cfg, player_pos, player_fwd,
-        Vec3::new(4.0, 1.0, 130.0), Vec3::new(1.0, 0.7, 2.2),
-        &frustum, true, ConfinementZone::OutOfBubbleSpline,
-    );
-    let rival_behind = classify_entity(
-        &cull_cfg, player_pos, player_fwd,
-        Vec3::new(-3.0, 1.0, -55.0), Vec3::new(1.0, 0.7, 2.2),
-        &frustum, true, ConfinementZone::Zone0Immediate,
-    );
-
-    log::info!("Rival ahead -> {:?} | Rival behind -> {:?}", rival_ahead, rival_behind);
-    log::info!("Phase 1 prototype verification complete. Ready for wgpu surface attach & Phase 2.");
+      'Desktop entrypoint launching game_core::run_desktop() with Rapier3D chained-joint vehicle physics and live wgpu Vulkan swapchain.',
+    content: `fn main() {
+    game_core::run_desktop();
 }
 `,
   },
@@ -1074,32 +1030,102 @@ echo "Build complete."
   },
 ];
 
+export const WORKSPACE_FILES: BlueprintFile[] = [...PHASE1_FILES, ...PHASE2_FILES];
+
+const EXTRA_CRATE_TOMLS: { path: string; content: string }[] = [
+  {
+    path: 'crates/engine_culling/Cargo.toml',
+    content: `[package]
+name = "engine_culling"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+glam.workspace = true
+serde.workspace = true
+`,
+  },
+  {
+    path: 'crates/engine_terrain/Cargo.toml',
+    content: `[package]
+name = "engine_terrain"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+engine_physics = { path = "../engine_physics" }
+glam.workspace = true
+serde.workspace = true
+`,
+  },
+  {
+    path: 'crates/engine_ai/Cargo.toml',
+    content: `[package]
+name = "engine_ai"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+engine_physics = { path = "../engine_physics" }
+serde.workspace = true
+`,
+  },
+  {
+    path: 'crates/engine_pursuit/Cargo.toml',
+    content: `[package]
+name = "engine_pursuit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+`,
+  },
+  {
+    path: 'crates/game_career/Cargo.toml',
+    content: `[package]
+name = "game_career"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+engine_physics = { path = "../engine_physics" }
+engine_pursuit = { path = "../engine_pursuit" }
+serde.workspace = true
+`,
+  },
+];
+
 export function buildBootstrapScript(): string {
   const lines: string[] = [
     '#!/usr/bin/env bash',
     'set -euo pipefail',
-    '# Generated Phase 1 workspace scaffold for ApexRust Engine (Xiaomi Pad 7 target)',
+    '# Generated Phase 1 + Phase 2 workspace for ApexRust Engine (Xiaomi Pad 7 target)',
     'mkdir -p apexrust_game && cd apexrust_game',
     '',
   ];
 
-  // Auto-generate missing Cargo.toml stubs for the crate layout so workspace is immediately inspectable
   const stubCrates = [
-    'crates/engine_render',
-    'crates/engine_culling',
-    'crates/engine_physics',
-    'crates/engine_terrain',
-    'crates/engine_ai',
-    'crates/engine_pursuit',
-    'crates/game_career',
-    'crates/game_core',
+    'crates/engine_render/src/shaders',
+    'crates/engine_culling/src',
+    'crates/engine_physics/src',
+    'crates/engine_terrain/src',
+    'crates/engine_ai/src',
+    'crates/engine_pursuit/src',
+    'crates/game_career/src',
+    'crates/game_core/src',
   ];
   for (const dir of stubCrates) {
-    lines.push(`mkdir -p "${dir}/src"`);
+    lines.push(`mkdir -p "${dir}"`);
   }
   lines.push('');
 
-  for (const file of PHASE1_FILES) {
+  for (const file of [...EXTRA_CRATE_TOMLS, ...WORKSPACE_FILES]) {
     const dir = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '';
     if (dir) lines.push(`mkdir -p "${dir}"`);
     lines.push(`cat <<'EOF_APEX' > "${file.path}"`);
@@ -1109,6 +1135,7 @@ export function buildBootstrapScript(): string {
   }
 
   lines.push('chmod +x scripts/build_pad7.sh');
-  lines.push('echo "Phase 1 Cargo workspace created inside ./apexrust_game"');
+  lines.push('echo "Phase 2 Cargo workspace created inside ./apexrust_game"');
+  lines.push('echo "Verify with: cargo check --workspace && cargo test -p engine_physics"');
   return lines.join('\n') + '\n';
 }

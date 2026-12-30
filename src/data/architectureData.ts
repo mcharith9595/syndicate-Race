@@ -2,7 +2,7 @@ export interface PhaseItem {
   phase: number;
   title: string;
   deliverables: string;
-  status: 'Delivered' | 'Awaiting Confirmation' | 'Planned';
+  status: 'Signed Off' | 'Delivered' | 'Awaiting Confirmation' | 'Planned';
   budgetImpact: string;
 }
 
@@ -12,15 +12,15 @@ export const PHASE_ROADMAP: PhaseItem[] = [
     title: 'Workspace, RON Schemas & Culling Prototype',
     deliverables:
       '8 Rust crates + tools/blender_gen, root Cargo.toml, VehicleSpec/Career/RaceMode/Confinement schemas, SGSR 1.0 & rain teardrop WGSL contracts, placeholder CDLOD track with branching shortcut.',
-    status: 'Delivered',
+    status: 'Signed Off',
     budgetImpact: '~22 MB binary · lightweight GLB',
   },
   {
     phase: 2,
-    title: 'Pacejka + Chained-Joint Suspension (gavlig)',
+    title: 'Pacejka + Chained-Joint Suspension (gavlig) & Live Vulkan',
     deliverables:
-      'Rapier3D revolute wheel joints, surface-aware raycast curb/ramp detection, Pacejka Magic Formula curves, RPM torque/LSD drivetrain, anti-roll weight transfer.',
-    status: 'Awaiting Confirmation',
+      'Rapier3D chained revolute wheel joints, surface-aware raycast curb/ramp detection, Pacejka Magic Formula curves, RPM torque/LSD drivetrain, anti-roll weight transfer, live wgpu Vulkan swapchain for desktop & Android.',
+    status: 'Delivered',
     budgetImpact: '+320 MB RAM · 120 Hz sub-step',
   },
   {
@@ -28,7 +28,7 @@ export const PHASE_ROADMAP: PhaseItem[] = [
     title: 'Weather, Teardrop Lens & CDLOD Terrain',
     deliverables:
       'AgX/ACES grading, cascaded PCF/PCSS shadows, planar wet reflections, falling rain + windshield rivulet shader, real-world SRTM/GeoTIFF CDLOD streaming.',
-    status: 'Planned',
+    status: 'Awaiting Confirmation',
     budgetImpact: '1.8–3.2 GB sustained RAM',
   },
   {
