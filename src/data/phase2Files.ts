@@ -378,7 +378,7 @@ impl<'a> VulkanSwapchain<'a> {
             .unwrap_or(caps.formats[0]);
 
         let config = SurfaceConfiguration {
-            usage: TextureUsages::RENDER_ATTACHMENT,
+            usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_DST,
             format,
             width: width.max(1),
             height: height.max(1),

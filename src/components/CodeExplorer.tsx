@@ -16,6 +16,7 @@ const GROUPS: ('All' | BlueprintFile['crateGroup'])[] = [
   'game_core',
   'assets_ron',
   'blender_gen',
+  'ci_android',
 ];
 
 function downloadSingleFile(file: BlueprintFile) {
@@ -30,7 +31,7 @@ function downloadSingleFile(file: BlueprintFile) {
 }
 
 export function CodeExplorer() {
-  const [selectedPath, setSelectedPath] = useState('crates/engine_physics/src/pacejka.rs');
+  const [selectedPath, setSelectedPath] = useState('crates/engine_render/src/sgsr2.rs');
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<'All' | BlueprintFile['crateGroup']>('All');
   const [copied, setCopied] = useState(false);
@@ -64,10 +65,10 @@ export function CodeExplorer() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#1f2937] pb-4">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-[#e6edf3]">
-            Phase 1–2 Workspace Files
+            Phase 1–6 Complete Repository Files
           </h2>
           <p className="mt-1 text-sm text-[#93a0b0]">
-            {WORKSPACE_FILES.length} files · 8 Rust crates, pacejka/drivetrain/suspension physics, live Vulkan swapchain, RON schemas, WGSL shaders, and Blender bpy pipeline.
+            {WORKSPACE_FILES.length} files · 8 Rust crates, GitHub Actions CI, Android Gradle wrapper (144 Hz / Vulkan), SGSR 2.0, AFME 2.0, Syndicate Career UI (egui 0.31), AI/pursuit, weather/CDLOD, and Rapier3D physics.
           </p>
         </div>
 
@@ -82,7 +83,7 @@ export function CodeExplorer() {
                   : 'text-[#93a0b0] hover:text-[#e6edf3]'
               }`}
             >
-              {g === 'blender_gen' ? 'blender_gen (bpy)' : g}
+              {g === 'blender_gen' ? 'blender_gen (bpy)' : g === 'ci_android' ? 'CI / Android' : g}
             </button>
           ))}
         </div>

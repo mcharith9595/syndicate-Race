@@ -22,8 +22,8 @@ const NAV_ITEMS: { key: TabKey; label: string }[] = [
   { key: 'budget', label: 'Pad 7 Budget' },
 ];
 
-const PHASE3_PROMPT =
-  'Phase 2 approved. Proceed to Phase 3: mark Phase 2 as Signed Off and Phase 3 as Delivered, adding AgX/ACES post-processing, cascaded PCF shadows, planar wet reflections, falling rain + windshield teardrop shaders, and CDLOD terrain streaming.';
+const VERIFY_COMMANDS =
+  'bash bootstrap_apexrust_full.sh && cd apexrust_game && cargo check --workspace && cargo test --workspace --exclude game_core';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>('architecture');
@@ -37,7 +37,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'bootstrap_apexrust_phase2.sh';
+    a.download = 'bootstrap_apexrust_full.sh';
     a.click();
     URL.revokeObjectURL(url);
     setDownloadFeedback(true);
@@ -46,7 +46,7 @@ export default function App() {
 
   const handleCopyPrompt = async () => {
     try {
-      await navigator.clipboard.writeText(PHASE3_PROMPT);
+      await navigator.clipboard.writeText(VERIFY_COMMANDS);
       setCopiedPrompt(true);
       setTimeout(() => setCopiedPrompt(false), 1800);
     } catch {
@@ -93,7 +93,7 @@ export default function App() {
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md bg-[#e59a24] text-[#0b0f14] hover:bg-[#f0a837] transition-colors whitespace-nowrap shrink-0"
             >
               {downloadFeedback ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-              {downloadFeedback ? 'Script Saved' : 'Export Phase 2'}
+              {downloadFeedback ? 'Script Saved' : 'Export Full Repo'}
             </button>
           </div>
         </div>
@@ -135,12 +135,12 @@ export default function App() {
 
       <footer className="border-t border-[#1f2937] bg-[#0b0f14]">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#687689]">
-          <span>Phase 2 Delivered · Target: Xiaomi Pad 7 (Snapdragon 7+ Gen 3 / Adreno Vulkan)</span>
+          <span>Phase 6 Delivered · All 6 Phases Complete · GitHub Actions CI + Xiaomi Pad 7 APK</span>
           <button
             onClick={() => setShowSignOff(true)}
             className="text-[#93a0b0] hover:text-[#e59a24] transition-colors whitespace-nowrap"
           >
-            Phase 2 Sign-Off
+            Verify Locally
           </button>
         </div>
       </footer>
@@ -156,10 +156,10 @@ export default function App() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="signoff-title" className="text-base font-semibold text-[#e6edf3]">
-                  Confirm Phase 2 to Advance to Phase 3
+                  All 6 Phases Delivered — Local &amp; Cloud Verification
                 </h2>
                 <p className="mt-1 text-xs text-[#93a0b0]">
-                  Copy the note below into the chat whenever you are ready to build weather shaders, teardrop lens optics, and CDLOD terrain streaming.
+                  Run the command below after exporting bootstrap_apexrust_full.sh to unpack all 8 Rust crates, the Android Gradle wrapper, and .github/workflows/apexrust_ci.yml.
                 </p>
               </div>
               <button
@@ -172,7 +172,7 @@ export default function App() {
             </div>
 
             <div className="rounded-md border border-[#1f2937] bg-[#0b0f14] p-3 font-mono text-xs text-[#e6edf3] leading-relaxed">
-              {PHASE3_PROMPT}
+              {VERIFY_COMMANDS}
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-1">
@@ -187,7 +187,7 @@ export default function App() {
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-md bg-[#e59a24] text-[#0b0f14] hover:bg-[#f0a837]"
               >
                 {copiedPrompt ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedPrompt ? 'Copied Confirmation' : 'Copy Phase 3 Prompt'}
+                {copiedPrompt ? 'Copied Command' : 'Copy Verify Command'}
               </button>
             </div>
           </div>

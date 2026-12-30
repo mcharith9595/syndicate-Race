@@ -38,8 +38,17 @@ const TYPES = new Set([
   'VehicleClassGate', 'SpeedTarget', 'Window', 'ApplicationHandler', 'EventLoop',
 ]);
 
+const YAML_KW = new Set(['name', 'on', 'jobs', 'runs-on', 'steps', 'uses', 'with', 'run', 'env', 'needs', 'if', 'true', 'false']);
+const GRADLE_KW = new Set(['plugins', 'android', 'defaultConfig', 'buildTypes', 'debug', 'release', 'compileOptions', 'packaging', 'jniLibs', 'sourceSets', 'repositories', 'pluginManagement', 'dependencyResolutionManagement', 'include', 'id', 'version', 'apply', 'false', 'true', 'listOf', 'getByName', 'getDefaultProguardFile']);
+const JAVA_KW = new Set(['package', 'import', 'public', 'private', 'class', 'extends', 'if', 'return', 'for', 'void', 'super', 'boolean', 'true', 'false', 'null']);
+
 export function tokenizeLine(line: string, lang: FileLang): CodeToken[] {
-  const commentPrefix = lang === 'rust' || lang === 'wgsl' || lang === 'ron' ? '//' : '#';
+  const commentPrefix =
+    lang === 'rust' || lang === 'wgsl' || lang === 'ron' || lang === 'gradle' || lang === 'java'
+      ? '//'
+      : lang === 'xml'
+        ? '<!--'
+        : '#';
   const tokens: CodeToken[] = [];
 
   let i = 0;
@@ -54,7 +63,13 @@ export function tokenizeLine(line: string, lang: FileLang): CodeToken[] {
             ? SH_KW
             : lang === 'ron'
               ? RON_KW
-              : new Set<string>();
+              : lang === 'yaml'
+                ? YAML_KW
+                : lang === 'gradle'
+                  ? GRADLE_KW
+                  : lang === 'java'
+                    ? JAVA_KW
+                    : new Set<string>();
 
   while (i < line.length) {
     if (line.startsWith(commentPrefix, i)) {

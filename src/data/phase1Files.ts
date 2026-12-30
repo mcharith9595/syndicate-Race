@@ -1,4 +1,4 @@
-export type FileLang = 'rust' | 'toml' | 'wgsl' | 'ron' | 'python' | 'shell';
+export type FileLang = 'rust' | 'toml' | 'wgsl' | 'ron' | 'python' | 'shell' | 'yaml' | 'xml' | 'gradle' | 'java';
 
 export type CrateGroup =
   | 'Workspace'
@@ -11,7 +11,8 @@ export type CrateGroup =
   | 'game_career'
   | 'game_core'
   | 'assets_ron'
-  | 'blender_gen';
+  | 'blender_gen'
+  | 'ci_android';
 
 export interface BlueprintFile {
   path: string;
@@ -22,6 +23,10 @@ export interface BlueprintFile {
 }
 
 import { PHASE2_FILES } from './phase2Files';
+import { PHASE3_FILES } from './phase3Files';
+import { PHASE4_FILES } from './phase4Files';
+import { PHASE5_FILES } from './phase5Files';
+import { PHASE6_FILES } from './phase6Files';
 
 export const PHASE1_FILES: BlueprintFile[] = [
   {
@@ -1030,7 +1035,19 @@ echo "Build complete."
   },
 ];
 
-export const WORKSPACE_FILES: BlueprintFile[] = [...PHASE1_FILES, ...PHASE2_FILES];
+const mergedWorkspaceMap = new Map<string, BlueprintFile>();
+for (const file of [
+  ...PHASE1_FILES,
+  ...PHASE2_FILES,
+  ...PHASE3_FILES,
+  ...PHASE4_FILES,
+  ...PHASE5_FILES,
+  ...PHASE6_FILES,
+]) {
+  mergedWorkspaceMap.set(file.path, file);
+}
+
+export const WORKSPACE_FILES: BlueprintFile[] = Array.from(mergedWorkspaceMap.values());
 
 const EXTRA_CRATE_TOMLS: { path: string; content: string }[] = [
   {
@@ -1105,7 +1122,7 @@ export function buildBootstrapScript(): string {
   const lines: string[] = [
     '#!/usr/bin/env bash',
     'set -euo pipefail',
-    '# Generated Phase 1 + Phase 2 workspace for ApexRust Engine (Xiaomi Pad 7 target)',
+    '# Generated complete Phase 1–6 repository for ApexRust Engine — Syndicate Race (Desktop + Xiaomi Pad 7 CI/APK)',
     'mkdir -p apexrust_game && cd apexrust_game',
     '',
   ];
@@ -1119,13 +1136,20 @@ export function buildBootstrapScript(): string {
     'crates/engine_pursuit/src',
     'crates/game_career/src',
     'crates/game_core/src',
+    '.github/workflows',
+    'android/app/src/main/jniLibs/arm64-v8a',
+    'android/app/src/main/java/com/apexrust/syndicaterace',
+    'android/app/src/main/res/values',
   ];
   for (const dir of stubCrates) {
     lines.push(`mkdir -p "${dir}"`);
   }
   lines.push('');
 
-  for (const file of [...EXTRA_CRATE_TOMLS, ...WORKSPACE_FILES]) {
+  const workspacePathSet = new Set(WORKSPACE_FILES.map((f) => f.path));
+  const extraTomls = EXTRA_CRATE_TOMLS.filter((f) => !workspacePathSet.has(f.path));
+
+  for (const file of [...extraTomls, ...WORKSPACE_FILES]) {
     const dir = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/')) : '';
     if (dir) lines.push(`mkdir -p "${dir}"`);
     lines.push(`cat <<'EOF_APEX' > "${file.path}"`);
@@ -1135,7 +1159,8 @@ export function buildBootstrapScript(): string {
   }
 
   lines.push('chmod +x scripts/build_pad7.sh');
-  lines.push('echo "Phase 2 Cargo workspace created inside ./apexrust_game"');
-  lines.push('echo "Verify with: cargo check --workspace && cargo test -p engine_physics"');
+  lines.push('echo "Phase 6 (Complete) ApexRust repository created inside ./apexrust_game"');
+  lines.push('echo "Push to GitHub main branch to trigger .github/workflows/apexrust_ci.yml and download the Pad 7 APK artifact."');
+  lines.push('echo "Verify locally with: cargo check --workspace && cargo test --workspace --exclude game_core"');
   return lines.join('\n') + '\n';
 }

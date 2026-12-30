@@ -20,7 +20,7 @@ export const PHASE_ROADMAP: PhaseItem[] = [
     title: 'Pacejka + Chained-Joint Suspension (gavlig) & Live Vulkan',
     deliverables:
       'Rapier3D chained revolute wheel joints, surface-aware raycast curb/ramp detection, Pacejka Magic Formula curves, RPM torque/LSD drivetrain, anti-roll weight transfer, live wgpu Vulkan swapchain for desktop & Android.',
-    status: 'Delivered',
+    status: 'Signed Off',
     budgetImpact: '+320 MB RAM · 120 Hz sub-step',
   },
   {
@@ -28,7 +28,7 @@ export const PHASE_ROADMAP: PhaseItem[] = [
     title: 'Weather, Teardrop Lens & CDLOD Terrain',
     deliverables:
       'AgX/ACES grading, cascaded PCF/PCSS shadows, planar wet reflections, falling rain + windshield rivulet shader, real-world SRTM/GeoTIFF CDLOD streaming.',
-    status: 'Awaiting Confirmation',
+    status: 'Signed Off',
     budgetImpact: '1.8–3.2 GB sustained RAM',
   },
   {
@@ -36,16 +36,24 @@ export const PHASE_ROADMAP: PhaseItem[] = [
     title: 'No-Mercy AI & Most Wanted Police Pursuit',
     deliverables:
       'Equal-physics racing AI (drafting, shortcuts, barrel-roll alignment), Heat 1–6 police escalation, Rhino charges, spike strips, rolling roadblocks, pursuit breakers.',
-    status: 'Planned',
+    status: 'Signed Off',
     budgetImpact: '≤ 16 Zone-0 vehicles + spline pool',
   },
   {
     phase: 5,
     title: 'SGSR 2.0, AFME 2.0 & HyperOS Profiling',
     deliverables:
-      'Dynamic resolution scaling on Pad 7 144 Hz display, Vulkan frame-motion hook + fallback, full 10-stage career UI in egui/Rust, thermal stability validation.',
-    status: 'Planned',
+      '2-pass temporal SGSR 2.0 + dynamic resolution scaling on Pad 7 144 Hz display, AFME 2.0 UI-mask hook + fallback, 10-stage Syndicate Race career UI in egui 0.31, HyperOS thermal & RAM profiler.',
+    status: 'Signed Off',
     budgetImpact: '2.0–4.6 GB total runtime target',
+  },
+  {
+    phase: 6,
+    title: 'Final Packaging & Automated Cloud Build',
+    deliverables:
+      'GitHub Actions CI (.github/workflows/apexrust_ci.yml) for desktop cargo check & Xiaomi Pad 7 arm64-v8a APK artifact, Gradle Android wrapper (Vulkan 1.1+ & 144 Hz ApexNativeActivity), and dedicated game_core android_entry cdylib glue.',
+    status: 'Delivered',
+    budgetImpact: 'Cloud CI · 16 KB aligned APK',
   },
 ];
 
@@ -61,8 +69,8 @@ export const CRATE_GRAPH: CrateNode[] = [
   {
     id: 'engine_render',
     name: 'engine_render',
-    role: 'wgpu 24 forward-first PBR, AgX/ACES grading, SGSR 1.0/2.0 & AFME 2.0 frame pacing, rain/teardrop WGSL shaders',
-    deps: ['wgpu', 'glam', 'bytemuck'],
+    role: 'wgpu 24.0 PBR, AgX/ACES grading, 3-cascade shadows, planar wet reflections, rain/teardrop WGSL, 2-pass SGSR 2.0 & AFME 2.0 hook',
+    deps: ['wgpu', 'glam', 'bytemuck', 'winit'],
     runtime: '100% Rust',
   },
   {
@@ -89,15 +97,15 @@ export const CRATE_GRAPH: CrateNode[] = [
   {
     id: 'engine_ai',
     name: 'engine_ai',
-    role: 'Equal-physics racing AI & lightweight 1D spline progress tick for out-of-view competitors (zero rubber-banding)',
-    deps: ['engine_physics', 'serde'],
+    role: 'Equal-physics racing AI (drafting, shortcuts, barrel-roll ramp alignment) & lightweight 1D spline progress tick (zero rubber-banding)',
+    deps: ['engine_physics', 'glam', 'serde'],
     runtime: '100% Rust',
   },
   {
     id: 'engine_pursuit',
     name: 'engine_pursuit',
-    role: 'Heat 1–6 police state machine, tactical behaviors (roadblocks, PIT, Rhino, spikes), cooldown & bust timers',
-    deps: ['engine_physics', 'serde'],
+    role: 'Heat 1–6 police state machine, Rhino/PIT/spikes/roadblocks, pursuit breakers, cooldown/bust timers & <= 16 Zone-0 pool cap',
+    deps: ['glam', 'serde'],
     runtime: '100% Rust',
   },
   {
@@ -110,8 +118,8 @@ export const CRATE_GRAPH: CrateNode[] = [
   {
     id: 'game_core',
     name: 'game_core',
-    role: 'Main desktop binary & Android cdylib entrypoint integrating winit, egui, wgpu context & active game loop',
-    deps: ['all engine/game crates', 'winit', 'egui'],
+    role: 'Desktop binary & Android cdylib wiring winit, egui/egui-wgpu 0.31 Syndicate Career UI, HyperOS Profiler & full Phase 1–5 loop',
+    deps: ['all engine/game crates', 'winit', 'egui', 'egui-wgpu'],
     runtime: '100% Rust',
   },
   {
@@ -135,54 +143,54 @@ export interface CareerStageRow {
 }
 
 export const CAREER_STAGES: CareerStageRow[] = [
-  { stage: 1, title: 'First Spark', region: 'North America', map: 'Manhattan Bridges', mode: 'Single-Lap Sprint', weather: 'Golden Hour', tierGate: 'Class D–C (PI 280–460)', heat: 'None' },
-  { stage: 2, title: 'Coastal Run', region: 'Europe', map: 'Amalfi Coast', mode: 'Two-Lap Circuit', weather: 'Clear Day', tierGate: 'Class C (PI 400–520)', heat: 'Heat 1' },
-  { stage: 3, title: 'Quarry Break', region: 'Asia', map: 'Mumbai Coastal / Ghats', mode: 'Speed Trap', weather: 'Overcast Dusk', tierGate: 'Class C–B (PI 460–600)', heat: 'Heat 2' },
-  { stage: 4, title: 'Alpine Cut', region: 'Europe', map: 'Swiss Alps Pass', mode: 'Single-Lap Sprint', weather: 'Light Rain', tierGate: 'Class B (PI 540–660)', heat: 'Heat 2' },
-  { stage: 5, title: 'Monsoon Touge', region: 'Asia', map: 'Hakone Touge (Japan)', mode: 'Two-Lap Circuit', weather: 'Heavy Monsoon', tierGate: 'Class B–A (PI 580–780)', heat: 'Heat 3' },
-  { stage: 6, title: 'Ice Corridor', region: 'Eurasia / Russia', map: 'Siberian Snow Rally', mode: 'Speed Cross', weather: 'Blizzard Snow', tierGate: 'Class A (PI 680–820)', heat: 'Heat 3' },
-  { stage: 7, title: 'Canyon Express', region: 'Asia', map: 'Zhangjiajie / Guilin (China)', mode: 'Two-Lap Circuit', weather: 'Dense Fog', tierGate: 'Class A (PI 740–860)', heat: 'Heat 4 (Rhino)' },
-  { stage: 8, title: 'Autobahn Velocity', region: 'Europe', map: 'German Autobahn', mode: 'Speed Trap', weather: 'Light Rain', tierGate: 'Class A–S (PI 800–920)', heat: 'Heat 4' },
-  { stage: 9, title: 'Himalayan Crown', region: 'Asia', map: 'Leh–Manali Pass (India)', mode: 'Single-Lap Sprint', weather: 'Overcast Dusk', tierGate: 'Class S (PI 850–980)', heat: 'Heat 5' },
-  { stage: 10, title: 'Apex Lockdown', region: 'Asia', map: 'Shanghai Neon Metropolis', mode: 'Pursuit Escape', weather: 'Heavy Monsoon', tierGate: 'Class S (PI 880–1050)', heat: 'Heat 6 Lockdown' },
+  { stage: 1, title: 'India Underground (Ambassador -> Bugatti Climax)', region: 'India Only', map: 'Mumbai · Hyderabad · Delhi · Agra · Bangalore · WB · Patna · Munnar/Kerala Ghats', mode: 'Multi-Gang + 3-Race Boss', weather: 'Golden Hour / Monsoon', tierGate: 'Indian Cars Only (Ambassador / Tata / Mahindra)', heat: 'Retro Jeeps & Bikes (No EMP)' },
+  { stage: 2, title: 'Tokyo Drift & Hana', region: 'Japan', map: 'Shinjuku · Shibuya · Train Stations · Wangan / Touge', mode: 'Stunt Ramps & Drift Sprint', weather: 'Day / Night Neon Rain', tierGate: 'Toyota Ties -> Unlocks Global Roster', heat: 'Heat 2 (No EMP)' },
+  { stage: 3, title: 'Karst Ghost', region: 'China', map: 'Shanghai Neon & Guilin Karst', mode: 'Two-Lap Circuit', weather: 'Dense Fog / Monsoon', tierGate: 'Class C–B (High INR Price)', heat: 'Heat 2 (No EMP)' },
+  { stage: 4, title: 'Sands of Giza', region: 'Egypt', map: 'Cairo & Pyramids Desert Run', mode: 'Single-Lap Sprint', weather: 'Dry Dusk / Crosswind', tierGate: 'Class B (Global Unlock)', heat: 'Heat 3 (No EMP)' },
+  { stage: 5, title: 'Savanna & River Run', region: 'Africa', map: 'Desert & Riverside Crossing', mode: 'Speed Cross', weather: 'Overcast Dust / Rain', tierGate: 'Class B–A (Global Unlock)', heat: 'Heat 3 (No EMP)' },
+  { stage: 6, title: 'Frostline Siberia', region: 'Russia', map: 'Moscow Ring & Siberian Ice Rally', mode: 'Two-Lap Circuit', weather: 'Blizzard Snow', tierGate: 'Class A (Global Unlock)', heat: 'Heat 4 (Rhino Ram)' },
+  { stage: 7, title: 'Riviera Crown', region: 'Europe', map: 'Amalfi Coast & Monaco', mode: 'Single-Lap Sprint', weather: 'Clear Day', tierGate: 'Class A (Global Unlock)', heat: 'Heat 4 (No EMP)' },
+  { stage: 8, title: 'Autobahn Velocity', region: 'Europe', map: 'Swiss Alps & German Autobahn', mode: 'Speed Trap', weather: 'Light Rain', tierGate: 'Class A–S (Global Unlock)', heat: 'Heat 5 (No EMP)' },
+  { stage: 9, title: 'Pacific Qualifier', region: 'USA (West Coast)', map: 'PCH & Mojave Salt Flats', mode: 'Speed Trap / Sprint', weather: 'Overcast Dusk', tierGate: 'Class S (Global Unlock)', heat: 'Heat 5 (No EMP)' },
+  { stage: 10, title: 'Syndicate Finale', region: 'New York, USA', map: 'Manhattan Canyons & Bridges', mode: 'Mastermind Showdown', weather: 'Heavy Monsoon', tierGate: 'Class S (All Cars Unlocked)', heat: 'Heat 6 Lockdown (No EMP)' },
 ];
 
 export const GLOBAL_MAPS = [
   {
-    region: 'North America',
-    count: '5–10 maps',
-    tracks: 'New York (Manhattan canyon & bridges), Pacific Coast Highway, Mojave Salt Flats, Rocky Mountain Pass, Miami Causeway, Chicago Loop',
-    biomes: 'Urban canyon, desert salt, coastal bridge, alpine',
+    region: 'Asia — India (Stage 1 Lock)',
+    count: '8 landmarks',
+    tracks: 'Mumbai (legacy architecture & traffic), Hyderabad (Charminar), Delhi (Red Fort), Agra (Taj Mahal), Bangalore, West Bengal, Patna, West Coast Ghats (Munnar & Kerala waterfalls + train crossings)',
+    biomes: 'Heavy urban traffic w/ blinkers, volumetric trees, waterfalls, retro police Jeeps & bikes',
   },
   {
-    region: 'Asia — India',
-    count: '3+ maps',
-    tracks: 'Himalayan Passes (Leh–Manali), Western Ghats & Konkan Coastal Highway, Bengaluru / Mumbai Urban Expressways',
-    biomes: 'High-altitude snow, monsoon coast, dense urban',
+    region: 'Asia — Japan (Stage 2)',
+    count: '3 maps',
+    tracks: 'Shinjuku, Shibuya Crossing, Tokyo Train Stations, Wangan Expressways & Hakone Touge',
+    biomes: 'Day/night neon rain, cinematic frames, Asphalt-style stunt ramps',
   },
   {
-    region: 'Asia — Japan',
-    count: '2–3 maps',
-    tracks: 'Tokyo Bay Expressways (C1 / Wangan), Hakone & Usui Touge Mountain Passes',
-    biomes: 'Elevated neon highway, wet mountain hairpins',
-  },
-  {
-    region: 'Asia — China',
-    count: '3 distinct maps',
-    tracks: 'Shanghai Neon Metropolis, Zhangjiajie / Guilin Karst Mountain Roads, Great Wall / Gobi Desert Highway',
+    region: 'Asia — China (Stage 3)',
+    count: '3 maps',
+    tracks: 'Shanghai Neon Metropolis, Zhangjiajie / Guilin Karst Mountain Roads, Great Wall / Gobi Highway',
     biomes: 'Metropolis night rain, misty karst peaks, arid highway',
   },
   {
-    region: 'Eurasia / Russia',
-    count: '3+ maps',
+    region: 'Egypt & Africa (Stages 4–5)',
+    count: '4 maps',
+    tracks: 'Cairo & Pyramids of Giza, Red Sea Highway, East African Desert & Riverside Crossings',
+    biomes: 'Ancient pyramid skyline, sand crosswinds, river-bed gravel transitions',
+  },
+  {
+    region: 'Eurasia / Russia (Stage 6)',
+    count: '3 maps',
     tracks: 'Moscow Urban Ring, Siberian Snow & Ice Rally, Caucasus Mountain Passes',
     biomes: 'Wide boulevards, deep snow/ice, rocky ridge',
   },
   {
-    region: 'Europe',
-    count: '5–10 maps',
-    tracks: 'Swiss/Italian Alps, Amalfi Coast, Monaco & French Riviera, German Autobahn, Scottish Highlands, Dolomites, Nurburg Forest',
-    biomes: 'Riviera coastline, highland gravel, forest tarmac, autobahn',
+    region: 'Europe & North America (Stages 7–10)',
+    count: '8+ maps',
+    tracks: 'Amalfi Coast, Monaco, Swiss Alps, German Autobahn, Pacific Coast Highway, Mojave Salt Flats, New York (Manhattan Canyons & Bridges)',
+    biomes: 'Cliffside tarmac, alpine rain, desert salt, NYC monsoon finale',
   },
 ];
 
@@ -252,11 +260,11 @@ export const VEHICLE_ROSTER: VehicleRosterGroup[] = [
     models: ['Mini Cooper Classic & JCW', 'McLaren Lineup', 'Aston Martin Lineup', 'Porsche GT / Turbo', 'Pagani Huayra / Utopia', 'Rimac Nevera'],
   },
   {
-    brand: 'Indian Manufacturers',
+    brand: 'Indian Manufacturers (Stage 1 Unlocked)',
     origin: 'India',
     tierSpan: 'D – S',
-    category: 'Compact / EV / Hypercar',
-    models: ['Tata Curvv', 'Tata Nexon', 'Tata Racemo Concept', 'Mahindra XUV', 'Mahindra BE 6e / XEV', 'Pininfarina Battista', 'DC Avanti'],
+    category: 'Starter / EV / Hypercar',
+    models: ["Hindustan Ambassador (Father's Starter / Loan Rebuild)", 'Tata Curvv', 'Tata Nexon', 'Tata Racemo Concept', 'Mahindra XUV', 'Mahindra BE 6e / XEV', 'Pininfarina Battista', 'DC Avanti'],
   },
 ];
 
