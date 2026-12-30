@@ -1,0 +1,6 @@
+{
+  "name": "ApexRust Engine — Phase 1 Blueprint",
+  "description": "Modular Rust 3D racing and pursuit engine architecture workbench targeting Xiaomi Pad 7 (Snapdragon 7+ Gen 3 / Adreno Vulkan) with interactive confinement-bubble physics and Hi-Z culling visualizer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
