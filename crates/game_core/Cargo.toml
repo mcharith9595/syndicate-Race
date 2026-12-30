@@ -1,0 +1,35 @@
+[package]
+name = "game_core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "game_core"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "apexrust"
+path = "src/main.rs"
+
+[dependencies]
+egui.workspace = true
+egui-wgpu.workspace = true
+engine_ai = { path = "../engine_ai" }
+engine_culling = { path = "../engine_culling" }
+engine_physics = { path = "../engine_physics" }
+engine_pursuit = { path = "../engine_pursuit" }
+engine_render = { path = "../engine_render" }
+engine_terrain = { path = "../engine_terrain" }
+env_logger.workspace = true
+game_career = { path = "../game_career" }
+glam.workspace = true
+log.workspace = true
+pollster.workspace = true
+rapier3d.workspace = true
+wgpu.workspace = true
+winit.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.14"
+winit = { version = "0.30", features = ["android-native-activity"] }

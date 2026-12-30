@@ -1,0 +1,19 @@
+(
+    primary_currency: "INR",
+    secondary_display_currency: "USD",
+    inr_per_usd_default: 84.0,
+    stage1_ambassador_loan_inr: 350000,
+    repair_formula: (
+        stage1_inr_per_damage_pct: 1800,
+        escalation_inr_per_stage: 950,
+        max_damage_pct: 100.0,
+    ),
+    unlock_pricing_policy: "After Stage 2 (Japan), all global supercars unlock at high INR prices earned strictly via race payouts & pursuit bounties.",
+    sample_global_car_prices_inr: (
+        toyota_gr_supra: 9500000,
+        nissan_gtr: 19500000,
+        ferrari_sf90_stradale: 75000000,
+        lamborghini_revuelto: 88000000,
+        bugatti_chiron: 320000000,
+    ),
+)

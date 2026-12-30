@@ -1,0 +1,10 @@
+[package]
+name = "game_career"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+engine_physics = { path = "../engine_physics" }
+engine_pursuit = { path = "../engine_pursuit" }
+serde.workspace = true

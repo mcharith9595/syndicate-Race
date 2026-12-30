@@ -1,0 +1,9 @@
+[target.aarch64-linux-android]
+rustflags = [
+    "-C", "target-cpu=cortex-a76",
+    "-C", "link-arg=-Wl,--max-page-size=16384",
+]
+
+[alias]
+pad7-check = "check --target aarch64-linux-android --workspace"
+pad7-build = "ndk -t arm64-v8a --platform 34 build --profile release-android -p game_core"
